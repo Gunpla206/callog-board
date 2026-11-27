@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>콜로그 · 오늘의 보고</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #ffffff; --ink: #1b1f24; --sub: #5d6670; --faint: #8b939c;
+    --line: #e3e6ea; --accent: #2d5bd7; --accent-weak: #e8eefc; --ok: #1f8a5b; --ok-weak: #e6f4ee;
+    --warn: #b4560f; --warn-weak: #fdf0e4; --danger: #c23b3b; --danger-weak: #fbeaea;
+    --radius: 14px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    font-size: 16px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 14px calc(40px + env(safe-area-inset-bottom)); }
+  header { padding: 6px 2px 14px; }
+  header .co { font-size: 14px; color: var(--sub); }
+  header h1 { font-size: 22px; margin: 2px 0 0; letter-spacing: -.3px; }
+  .chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--sub); }
+  .chip b { color: var(--ink); font-size: 15px; margin-left: 2px; }
+  .chip.hot { background: var(--warn-weak); border-color: #f3d3b5; }
+  .chip.hot b { color: var(--warn); }
+  section { margin-top: 22px; }
+  section > h2 { font-size: 17px; margin: 0 2px 10px; display: flex; align-items: baseline; gap: 6px; }
+  section > h2 small { font-size: 13px; color: var(--faint); font-weight: 400; }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 14px 12px; margin-bottom: 10px; border: 2px solid transparent; transition: border-color .25s; }
+  .card.flash { border-color: var(--accent); }
+  .card .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .card .who { font-weight: 700; font-size: 16px; }
+  .card .who .ph { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 4px; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .badge.new { background: var(--accent-weak); color: var(--accent); }
+  .badge.pend { background: var(--warn-weak); color: var(--warn); }
+  .badge.ok { background: var(--ok-weak); color: var(--ok); }
+  .meta { margin: 8px 0 0; display: grid; grid-template-columns: 64px 1fr; row-gap: 3px; font-size: 14px; }
+  .meta dt { color: var(--faint); }
+  .meta dd { margin: 0; color: var(--ink); }
+  .when { margin-top: 10px; padding: 9px 11px; background: var(--warn-weak); border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--warn); display: flex; justify-content: space-between; align-items: center; }
+  .when a { font-size: 13px; font-weight: 500; color: var(--warn); }
+  .summary { margin-top: 10px; font-size: 14px; color: var(--sub); background: #fafbfc; border-radius: 10px; padding: 9px 11px; }
+  .warn { margin-top: 8px; font-size: 13px; color: var(--danger); }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 11px 10px; font-size: 15px; font-weight: 600; cursor: pointer; flex: 1; }
+  button:disabled { opacity: .5; }
+  .b-ok { background: var(--accent); color: #fff; }
+  .b-move { background: var(--accent-weak); color: var(--accent); }
+  .b-no { background: #f0f1f3; color: var(--sub); }
+  .linkbtn { background: none; color: var(--accent); padding: 6px 0 0; font-size: 14px; font-weight: 500; flex: none; }
+  .empty { color: var(--faint); font-size: 14px; padding: 14px; background: var(--card); border-radius: var(--radius); text-align: center; }
+
+  /* 주간 일정표 */
+  .cal-wrap { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .cal { display: grid; position: relative; min-width: 560px; }
+  .cal .hd { position: sticky; top: 0; background: var(--card); z-index: 2; text-align: center; font-size: 13px; padding: 8px 2px 6px; border-bottom: 1px solid var(--line); color: var(--sub); }
+  .cal .hd b { display: block; font-size: 15px; color: var(--ink); }
+  .cal .hd.today b { color: var(--accent); }
+  .cal .hd.off { color: #b7bcc2; }
+  .cal .hd.off b { color: #b7bcc2; }
+  .cal .tm { font-size: 11px; color: var(--faint); text-align: right; padding: 2px 6px 0 0; position: sticky; left: 0; background: var(--card); z-index: 3; border-top: 1px solid #f0f2f4; }
+  .cal .hd.corner { position: sticky; left: 0; z-index: 4; }
+  .cal .cell { border-top: 1px solid #f0f2f4; border-left: 1px solid #f0f2f4; }
+  .cal .cell.off { background: repeating-linear-gradient(45deg, #fafbfc, #fafbfc 6px, #f4f5f7 6px, #f4f5f7 12px); }
+  .ev { position: absolute; border-radius: 8px; padding: 3px 5px; font-size: 11.5px; line-height: 1.3; overflow: hidden; cursor: pointer; z-index: 1; }
+  .ev.conf { background: var(--ok); color: #fff; }
+  .ev.pend { background: var(--warn-weak); color: var(--warn); border: 2px dashed var(--warn); }
+  .ev.ghost { background: var(--accent-weak); color: var(--accent); border: 2px dashed var(--accent); }
+  .ev b { display: block; font-size: 12px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--sub); margin: 8px 4px 0; }
+  .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+  /* 시트·토스트 */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(15,20,25,.45); display: none; z-index: 20; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82vh; overflow: auto; background: var(--card); border-radius: 18px 18px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); z-index: 21; display: none; max-width: 760px; margin: 0 auto; }
+  .sheet.compact { max-height: 44vh; }
+  .sheet h3 { margin: 0 0 4px; font-size: 18px; }
+  .picked { font-weight: 600; color: var(--accent); }
+  .sheet .hint { color: var(--sub); font-size: 14px; margin: 0 0 12px; }
+  .slots-day { margin-top: 12px; }
+  .slots-day h4 { margin: 0 0 6px; font-size: 14px; color: var(--sub); }
+  .slots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .slot { flex: none; background: #f2f4f7; color: var(--ink); font-weight: 500; padding: 8px 12px; font-size: 14px; }
+  .slot.sel { background: var(--accent); color: #fff; }
+  .sheet .actions { position: sticky; bottom: 0; background: var(--card); padding-top: 10px; }
+  pre.tr { white-space: pre-wrap; font-family: inherit; font-size: 14px; background: #fafbfc; border-radius: 10px; padding: 10px; margin: 0; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1b1f24; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; z-index: 30; display: none; max-width: 92vw; }
+  .state { text-align: center; color: var(--sub); padding: 60px 20px; }
+  .foot { margin-top: 26px; font-size: 12px; color: var(--faint); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="state">보고를 불러오는 중입니다…</div></div>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const API = "https://aqnbmuwprpyzcdhnquyg.supabase.co/functions/v1/board-api";
+  const KEY = new URLSearchParams(location.search).get("k") || "";
+  const WD = ["일","월","화","수","목","금","토"];
+  const KST = 9 * 3600e3;
+  const $ = (s, el = document) => el.querySelector(s);
+  let data = null;
+
+  // ---------- 날짜 도우미 (항상 한국 시간)
+  const kst = (iso) => { const d = new Date(new Date(iso).getTime() + KST); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; };
+  const dayKey = (iso) => { const t = kst(iso); return `${t.y}-${t.m}-${t.d}`; };
+  const hhmm = (t) => `${t.h < 12 ? "오전" : "오후"} ${t.h % 12 === 0 ? 12 : t.h % 12}시${t.mi ? ` ${t.mi}분` : ""}`;
+  const fmtDT = (iso) => { const t = kst(iso); return `${t.m}/${t.d}(${WD[t.w]}) ${hhmm(t)}`; };
+  const fmtPhone = (p) => !p ? "번호 없음" : p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : p;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const work = (i) => [i.category, i.area_pyeong ? `${i.area_pyeong}평` : ""].filter(Boolean).join(" ") || "공사 내용 미확인";
+
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+    clearTimeout(toast._t); toast._t = setTimeout(() => (t.style.display = "none"), 3200);
+  }
+  function openSheet(html) { $("#sheet").innerHTML = html; $("#sheet").style.display = "block"; $("#sheetBg").style.display = "block"; }
+  function closeSheet() { $("#sheet").classList.remove("compact"); $("#sheet").style.display = "none"; $("#sheetBg").style.display = "none"; clearGhost(); }
+  $("#sheetBg").onclick = closeSheet;
+
+  async function api(params) {
+    const r = await fetch(`${API}?k=${encodeURIComponent(KEY)}${params || ""}`, { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.message || "불러오지 못했습니다."), { status: r.status });
+    return j;
+  }
+  async function post(body) {
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ k: KEY, ...body }) });
+    return r.json().catch(() => ({ ok: false, message: "처리하지 못했습니다." }));
+  }
+
+  // ---------- 화면 그리기
+  function render() {
+    const d = data;
+    const now = new Date().toISOString();
+    const pending = d.inquiries.filter((i) => i.approval_id);
+    const others = d.inquiries.filter((i) => !i.approval_id);
+    const newCount = d.inquiries.filter((i) => i.is_new).length;
+    const t = kst(now);
+    const weekVisits = d.schedules.filter((s) => s.type === "measurement").length;
+
+    $("#app").innerHTML = `
+      <header>
+        <div class="co">${esc(d.company.name)}</div>
+        <h1>오늘의 보고 · ${t.m}/${t.d}(${WD[t.w]})</h1>
+        <div class="chips">
+          <span class="chip ${pending.length ? "hot" : ""}">승인 대기<b>${pending.length}</b></span>
+          <span class="chip">새 문의<b>${newCount}</b></span>
+          <span class="chip">2주 내 실측<b>${weekVisits}</b></span>
+        </div>
+      </header>
+
+      <section>
+        <h2>승인 대기 <small>일정표의 점선 칸이 가예약입니다</small></h2>
+        ${pending.length ? pending.map(cardPending).join("") : `<div class="empty">확인할 가예약이 없습니다.</div>`}
+      </section>
+
+      <section>
+        <h2>일정표 <small>오늘부터 7일</small></h2>
+        <div class="cal-wrap" id="calWrap">${calendar()}</div>
+        <div class="legend"><span><i style="background:var(--ok)"></i>확정</span><span><i style="background:var(--warn-weak);border:2px dashed var(--warn)"></i>가예약(대기)</span><span><i style="background:var(--accent-weak);border:2px dashed var(--accent)"></i>옮길 자리</span></div>
+      </section>
+
+      <section>
+        <h2>다른 문의 <small>최근 7일</small></h2>
+        ${others.length ? others.map(cardOther).join("") : `<div class="empty">다른 문의가 없습니다.</div>`}
+      </section>
+
+      ${d.stalled.length ? `<section><h2>후속 연락 필요</h2>${d.stalled.map((s) => `
+        <div class="card"><div class="top"><div class="who">${esc(s.name || "성함 미확인")}<span class="ph">${esc(fmtPhone(s.phone))}</span></div><span class="badge pend">${esc(s.status)}</span></div>
+        <div class="summary">${esc(s.category || "")} · 진행이 멈춘 지 ${esc(String(s.stalled_for || "").replace(/days?/, "일").replace(/\..*$/, ""))}</div></div>`).join("")}</section>` : ""}
+
+      <div class="foot">이 링크는 ${fmtDT(d.link_expires_at)}까지 열 수 있습니다. 링크를 다른 사람과 공유하지 마세요.</div>`;
+
+    document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = onAction));
+    document.querySelectorAll("[data-call]").forEach((b) => (b.onclick = () => showCall(b.dataset.call)));
+    document.querySelectorAll(".ev[data-inq]").forEach((e) => (e.onclick = () => focusCard(e.dataset.inq)));
+    document.querySelectorAll("[data-show]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); focusEvent(a.dataset.show); }));
+  }
+
+  function meta(i) {
+    return `<dl class="meta">
+      <dt>공사</dt><dd>${esc(work(i))}</dd>
+      <dt>현장</dt><dd>${esc(i.site_address || "-")}</dd>
+      <dt>희망 시기</dt><dd>${esc(i.desired_period || "-")}</dd>
+      <dt>예산</dt><dd>${esc(i.budget_range || "-")}</dd></dl>`;
+  }
+  function cardPending(i) {
+    const s = data.schedules.find((x) => x.id === i.schedule_id);
+    return `<div class="card" id="c-${i.id}">
+      <div class="top"><div class="who">${esc(i.customer.name || "성함 미확인")}<span class="ph">${esc(fmtPhone(i.customer.phone))}</span></div>
+        <span class="badge ${i.is_new ? "new" : "pend"}">${i.is_new ? "새 문의" : "대기"}</span></div>
+      ${meta(i)}
+      ${s ? `<div class="when"><span>가예약 ${fmtDT(s.starts_at)}</span><a href="#" data-show="${s.id}">일정표에서 보기</a></div>` : ""}
+      ${i.summary ? `<div class="summary">${esc(i.summary)}</div>` : ""}
+      ${i.notes && i.notes.includes("연락처 확인 필요") ? `<div class="warn">⚠ ${esc(i.notes)}</div>` : ""}
+      ${i.call_id ? `<button class="linkbtn" data-call="${i.call_id}">통화 기록 보기</button>` : ""}
+      <div class="actions">
+        <button class="b-ok" data-act="approve" data-id="${i.approval_id}">확정</button>
+        <button class="b-move" data-act="move" data-id="${i.approval_id}" data-sched="${i.schedule_id || ""}">다른 시간</button>
+        <button class="b-no" data-act="reject" data-id="${i.approval_id}">거절</button>
+      </div></div>`;
+  }
+  function cardOther(i) {
+    const st = { received: ["접수", "pend"], visit_scheduled: ["실측 확정", "ok"], on_hold: ["보류", "pend"] }[i.status] || [i.status, "pend"];
+    return `<div class="card" id="c-${i.id}">
+      <div class="top"><div class="who">${esc(i.customer.name || "성함 미확인")}<span class="ph">${esc(fmtPhone(i.customer.phone))}</span></div>
+        <span class="badge ${i.is_new ? "new" : st[1]}">${i.is_new ? "새 문의 · " : ""}${st[0]}</span></div>
+      ${meta(i)}
+      ${i.summary ? `<div class="summary">${esc(i.summary)}</div>` : ""}
+      ${i.notes && i.notes.includes("연락처 확인 필요") ? `<div class="warn">⚠ ${esc(i.notes)}</div>` : ""}
+      ${i.call_id ? `<button class="linkbtn" data-call="${i.call_id}">통화 기록 보기</button>` : ""}
+      </div>`;
+  }
+
+  // ---------- 주간 일정표
+  const ROW = 44; // 1시간 높이(px)
+  function calendar() {
+    const bh = data.company.business_hours;
+    const sh = +bh.start.split(":")[0], eh = +bh.end.split(":")[0];
+    const H0 = sh, H1 = eh;
+    const today = kst(new Date().toISOString());
+    const base = Date.UTC(today.y, today.m - 1, today.d) - KST;
+    const days = [...Array(7)].map((_, i) => new Date(base + i * 864e5).toISOString());
+    const cols = `46px repeat(7, minmax(72px, 1fr))`;
+    let html = `<div class="cal" id="cal" style="grid-template-columns:${cols}; grid-template-rows: 46px repeat(${H1 - H0}, ${ROW}px)">`;
+    html += `<div class="hd corner" style="grid-column:1;grid-row:1"></div>`;
+    days.forEach((iso, i) => {
+      const t = kst(iso); const isoDow = t.w === 0 ? 7 : t.w; const off = !bh.days.includes(isoDow);
+      html += `<div class="hd ${i === 0 ? "today" : ""} ${off ? "off" : ""}" style="grid-column:${i + 2};grid-row:1"><b>${t.d}</b>${i === 0 ? "오늘" : WD[t.w]}</div>`;
+    });
+    for (let h = H0; h < H1; h++) {
+      const r = h - H0 + 2;
+      html += `<div class="tm" style="grid-column:1;grid-row:${r}">${h}시</div>`;
+      days.forEach((iso, i) => {
+        const t = kst(iso); const isoDow = t.w === 0 ? 7 : t.w;
+        const off = !bh.days.includes(isoDow) || h < sh || h >= eh;
+        html += `<div class="cell ${off ? "off" : ""}" style="grid-column:${i + 2};grid-row:${r}"></div>`;
+      });
+    }
+    html += `</div>`;
+    // 일정 블록은 그린 뒤 위치 계산
+    setTimeout(() => placeEvents(days, H0), 0);
+    return html;
+  }
+  function placeEvents(days, H0) {
+    const cal = $("#cal"); if (!cal) return;
+    const keys = days.map(dayKey);
+    const colW = (cal.scrollWidth - 46) / 7;
+    data.schedules.forEach((s) => {
+      const di = keys.indexOf(dayKey(s.starts_at)); if (di < 0) return;
+      const st = kst(s.starts_at); const en = s.ends_at ? kst(s.ends_at) : { h: st.h + 1, mi: st.mi };
+      const top = 46 + (st.h + st.mi / 60 - H0) * ROW;
+      const hgt = Math.max(((en.h + en.mi / 60) - (st.h + st.mi / 60)) * ROW - 3, 22);
+      const el = document.createElement("div");
+      el.className = `ev ${s.is_confirmed ? "conf" : "pend"}`;
+      el.id = `ev-${s.id}`;
+      el.dataset.inq = s.inquiry_id;
+      el.style.cssText = `top:${top + 1}px;left:${46 + di * colW + 3}px;width:${colW - 6}px;height:${hgt}px`;
+      el.innerHTML = `<b>${esc(s.customer_name || "고객")}</b>${s.is_confirmed ? "" : "가예약 · "}${esc(s.category || "실측")}`;
+      el.onclick = () => focusCard(s.inquiry_id);
+      cal.appendChild(el);
+    });
+    placeEvents.ctx = { days, H0, colW };
+  }
+  function focusCard(inqId) {
+    const c = document.getElementById(`c-${inqId}`); if (!c) return;
+    c.scrollIntoView({ behavior: "smooth", block: "center" });
+    c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600);
+  }
+  function focusEvent(schedId) {
+    const e = document.getElementById(`ev-${schedId}`); if (!e) return toast("이 가예약은 7일 이후 일정입니다.");
+    $("#calWrap").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("#calWrap").scrollTo({ left: Math.max(e.offsetLeft - 60, 0), behavior: "smooth" });
+    e.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 700, iterations: 2 });
+  }
+  function showGhost(iso) {
+    clearGhost();
+    const ctx = placeEvents.ctx; const cal = $("#cal"); if (!ctx || !cal) return;
+    const di = ctx.days.map(dayKey).indexOf(dayKey(iso)); if (di < 0) return;
+    const st = kst(iso);
+    const el = document.createElement("div");
+    el.className = "ev ghost"; el.id = "ghost";
+    el.style.cssText = `top:${46 + (st.h + st.mi / 60 - ctx.H0) * ROW + 1}px;left:${46 + di * ctx.colW + 3}px;width:${ctx.colW - 6}px;height:${(data.company.visit_duration_min / 60) * ROW - 3}px`;
+    el.innerHTML = `<b>새 자리</b>${hhmm(st)}`;
+    cal.appendChild(el);
+  }
+  function clearGhost() { const g = $("#ghost"); if (g) g.remove(); }
+
+  // ---------- 동작
+  async function onAction(ev) {
+    const b = ev.currentTarget; const act = b.dataset.act; const id = b.dataset.id;
+    const inq = data.inquiries.find((i) => i.approval_id === id);
+    const s = data.schedules.find((x) => x.id === inq?.schedule_id);
+    const who = inq?.customer.name ? `${inq.customer.name}님` : "고객";
+    if (act === "move") return openMove(id, inq, s);
+    const title = act === "approve" ? "가예약을 확정할까요?" : "가예약을 거절할까요?";
+    const desc = act === "approve"
+      ? `${who} · ${s ? fmtDT(s.starts_at) : ""}<br>확정 후에는 손님께 직접 확정 연락을 드려 주세요.`
+      : `${who} · ${s ? fmtDT(s.starts_at) : ""}<br>거절하면 이 시간은 다시 비워집니다. 손님께 다른 일정을 안내해 주세요.`;
+    openSheet(`<h3>${title}</h3><p class="hint">${desc}</p>
+      <div class="actions"><button class="b-no" id="cancel">취소</button><button class="${act === "approve" ? "b-ok" : "b-no"}" id="go" style="${act === "reject" ? "background:var(--danger);color:#fff" : ""}">${act === "approve" ? "확정" : "거절"}</button></div>`);
+    $("#cancel").onclick = closeSheet;
+    $("#go").onclick = async () => { $("#go").disabled = true; await decide({ action: act, approval_id: id }); };
+  }
+
+  async function openMove(id, inq, s) {
+    openSheet(`<h3>다른 시간으로 옮기기</h3><p class="hint">빈 시간을 불러오는 중입니다…</p>`);
+    let slots = [];
+    try { ({ slots } = await api(`&slots=${id}`)); } catch (e) { return openSheet(`<h3>다른 시간으로 옮기기</h3><p class="hint">${esc(e.message)}</p>`); }
+    const groups = {};
+    slots.forEach((iso) => { const k = dayKey(iso); (groups[k] = groups[k] || []).push(iso); });
+    let chosen = null;
+    openSheet(`<h3>다른 시간으로 옮기기</h3>
+      <p class="hint">${esc(inq?.customer.name || "고객")}님 · 지금 가예약 ${s ? fmtDT(s.starts_at) : "-"}<br><span id="pickedLine">시간을 누르면 위 일정표에 파란 점선으로 미리 보입니다.</span></p>
+      ${Object.values(groups).slice(0, 10).map((arr) => { const t = kst(arr[0]); return `<div class="slots-day"><h4>${t.m}/${t.d}(${WD[t.w]})</h4><div class="slots">${arr.map((iso) => `<button class="slot" data-iso="${iso}">${hhmm(kst(iso))}</button>`).join("")}</div></div>`; }).join("") || `<p class="hint">2주 안에 빈 시간이 없습니다.</p>`}
+      <div class="actions"><button class="b-no" id="cancel">취소</button><button class="b-ok" id="go" disabled>이 시간으로 확정</button></div>`);
+    document.querySelectorAll(".slot").forEach((x) => (x.onclick = () => {
+      document.querySelectorAll(".slot").forEach((y) => y.classList.remove("sel"));
+      x.classList.add("sel"); chosen = x.dataset.iso; $("#go").disabled = false;
+      $("#pickedLine").innerHTML = `새 시간: <span class="picked">${fmtDT(chosen)}</span>`;
+      showGhost(chosen);
+      $("#sheet").classList.add("compact");
+      const g = $("#ghost");
+      if (g) {
+        window.scrollTo({ top: $("#calWrap").getBoundingClientRect().top + window.scrollY - 8, behavior: "smooth" });
+        $("#calWrap").scrollTo({ left: Math.max(g.offsetLeft - 60, 0), behavior: "smooth" });
+      }
+      x.scrollIntoView({ block: "nearest" });
+    }));
+    $("#cancel").onclick = closeSheet;
+    $("#go").onclick = async () => { if (!chosen) return; $("#go").disabled = true; await decide({ action: "move", approval_id: id, start_at: chosen }); };
+  }
+
+  async function decide(body) {
+    const r = await post(body);
+    closeSheet();
+    toast(r.message || (r.ok ? "처리했습니다." : "처리하지 못했습니다."));
+    if (r.ok) await load(true);
+  }
+
+  async function showCall(callId) {
+    openSheet(`<h3>통화 기록</h3><p class="hint">불러오는 중입니다…</p>`);
+    try {
+      const c = await api(`&call=${callId}`);
+      openSheet(`<h3>통화 기록</h3><p class="hint">${c.started_at ? fmtDT(c.started_at) : ""}</p>
+        ${c.summary ? `<div class="summary" style="margin:0 0 10px">${esc(c.summary)}</div>` : ""}
+        <pre class="tr">${esc(c.transcript || "대화 기록이 아직 없습니다. (실제 전화 통화부터 기록됩니다)")}</pre>
+        <div class="actions"><button class="b-no" id="cancel">닫기</button></div>`);
+      $("#cancel").onclick = closeSheet;
+    } catch (e) { openSheet(`<h3>통화 기록</h3><p class="hint">${esc(e.message)}</p>`); }
+  }
+
+  async function load(keepScroll) {
+    const y = window.scrollY;
+    try {
+      data = await api("");
+      render();
+      if (keepScroll) window.scrollTo(0, y);
+    } catch (e) {
+      $("#app").innerHTML = `<div class="state">${esc(e.message)}</div>`;
+    }
+  }
+
+  if (!KEY) $("#app").innerHTML = `<div class="state">카카오톡 보고의 링크로 열어 주세요.</div>`;
+  else load();
+  window.addEventListener("resize", () => { if (data) { const y = window.scrollY; render(); window.scrollTo(0, y); } });
+})();
+</script>
+</body>
+</html>
