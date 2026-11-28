@@ -90,6 +90,20 @@
   pre.tr { white-space: pre-wrap; font-family: inherit; font-size: 14px; background: #fafbfc; border-radius: 10px; padding: 10px; margin: 0; }
   .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1b1f24; color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; z-index: 30; display: none; max-width: 92vw; }
   .state { text-align: center; color: var(--sub); padding: 60px 20px; }
+  .badge.vio { background: var(--danger-weak); color: var(--danger); }
+  .law-row { padding: 10px 0; border-top: 1px solid var(--line); }
+  .law-row:first-child { border-top: 0; padding-top: 0; }
+  .law-row .t { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+  .law-row .s { font-size: 13px; color: var(--sub); margin-top: 3px; }
+  .issue { margin-top: 8px; font-size: 13px; background: #fafbfc; border-radius: 10px; padding: 8px 10px; }
+  .issue b { color: var(--ink); }
+  .issue .q { color: var(--danger); }
+  .issue .ok { color: var(--ok); }
+  details { margin-top: 8px; font-size: 13px; }
+  details summary { color: var(--accent); cursor: pointer; }
+  pre.blk { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: #fafbfc; border-radius: 10px; padding: 8px 10px; margin: 6px 0 0; }
+  ul.chg { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+  .muted { font-size: 12px; color: var(--faint); margin-top: 6px; }
   .foot { margin-top: 26px; font-size: 12px; color: var(--faint); text-align: center; }
 </style>
 </head>
@@ -154,6 +168,7 @@
           <span class="chip ${pending.length ? "hot" : ""}">승인 대기<b>${pending.length}</b></span>
           <span class="chip">새 문의<b>${newCount}</b></span>
           <span class="chip">2주 내 실측<b>${weekVisits}</b></span>
+          ${d.compliance?.pending?.length ? `<span class="chip hot">법령 점검<b>${d.compliance.pending.length}</b></span>` : ""}
         </div>
       </header>
 
@@ -168,6 +183,8 @@
         <div class="legend"><span><i style="background:var(--ok)"></i>확정</span><span><i style="background:var(--warn-weak);border:2px dashed var(--warn)"></i>가예약(대기)</span><span><i style="background:var(--accent-weak);border:2px dashed var(--accent)"></i>옮길 자리</span></div>
       </section>
 
+      ${lawSection()}
+
       <section>
         <h2>다른 문의 <small>최근 7일</small></h2>
         ${others.length ? others.map(cardOther).join("") : `<div class="empty">다른 문의가 없습니다.</div>`}
@@ -180,6 +197,7 @@
       <div class="foot">이 링크는 ${fmtDT(d.link_expires_at)}까지 열 수 있습니다. 링크를 다른 사람과 공유하지 마세요.</div>`;
 
     document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = onAction));
+    document.querySelectorAll("[data-law]").forEach((b) => (b.onclick = onLawAction));
     document.querySelectorAll("[data-call]").forEach((b) => (b.onclick = () => showCall(b.dataset.call)));
     document.querySelectorAll(".ev[data-inq]").forEach((e) => (e.onclick = () => focusCard(e.dataset.inq)));
     document.querySelectorAll("[data-show]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); focusEvent(a.dataset.show); }));
@@ -218,6 +236,76 @@
       ${i.notes && i.notes.includes("연락처 확인 필요") ? `<div class="warn">⚠ ${esc(i.notes)}</div>` : ""}
       ${i.call_id ? `<button class="linkbtn" data-call="${i.call_id}">통화 기록 보기</button>` : ""}
       </div>`;
+  }
+
+  // ---------- 법령 점검
+  const VERDICT = { violation: ["위반", "vio"], caution: ["주의", "pend"], advice: ["권고", "new"], pass: ["이상 없음", "ok"], error: ["점검 실패", "pend"] };
+  function lawSection() {
+    const c = data.compliance; if (!c) return "";
+    const cnt = { violation: 0, caution: 0, advice: 0 };
+    c.reviews.forEach((r) => { if (cnt[r.overall] != null) cnt[r.overall]++; });
+    const lastVerified = c.rules.map((r) => r.verified_at).sort().slice(-1)[0];
+    return `<section>
+      <h2>법령 점검 <small>법령 AI · 최근 7일</small></h2>
+      ${c.pending.map(lawCard).join("")}
+      <div class="card">
+        <div class="top"><div class="who" style="font-size:15px">통화 점검 ${c.reviews.length}건</div>
+          <span class="badge ${cnt.violation ? "vio" : cnt.caution ? "pend" : "ok"}">위반 ${cnt.violation} · 주의 ${cnt.caution} · 권고 ${cnt.advice}</span></div>
+        <div style="margin-top:10px">${c.reviews.length ? c.reviews.map(reviewRow).join("") : `<div class="s" style="color:var(--faint);font-size:14px">점검한 통화가 없습니다.</div>`}</div>
+        <div class="muted">규칙 ${c.rules.length}개 · 법령 최종 확인 ${lastVerified ? lastVerified.replace(/-/g, ".") : "-"} · 상담원 지침 ${c.prompt_version ? `버전 ${c.prompt_version.version}` : "원본"}</div>
+        ${c.can_rollback ? `<button class="linkbtn" data-law="rollback">상담원 지침을 직전 버전으로 되돌리기</button>` : ""}
+      </div>
+    </section>`;
+  }
+  function reviewRow(r) {
+    const v = VERDICT[r.overall] || [r.overall, "pend"];
+    const when = r.call_at ? fmtDT(r.call_at) : "";
+    return `<div class="law-row">
+      <div class="t"><span>${esc(r.customer_name ? r.customer_name + "님" : "통화")} · ${when}</span><span class="badge ${v[1]}">${v[0]}</span></div>
+      ${r.summary ? `<div class="s">${esc(r.summary)}</div>` : ""}
+      ${r.issues.length ? `<details><summary>지적 ${r.issues.length}건 보기</summary>${r.issues.map((f) => `
+        <div class="issue"><b>${esc(ruleName(f.rule_key))}</b> <span class="badge ${(VERDICT[f.verdict] || ["", "pend"])[1]}">${(VERDICT[f.verdict] || [f.verdict])[0]}</span>
+          <div class="q">상담원: “${esc(f.quote || "누락")}”</div>
+          <div>${esc(f.why || "")}</div>
+          ${f.better ? `<div class="ok">이렇게: “${esc(f.better)}”</div>` : ""}</div>`).join("")}</details>` : ""}
+    </div>`;
+  }
+  function ruleName(key) {
+    const r = data.compliance.rules.find((x) => x.key === key);
+    return r ? `${r.law_name}${r.article ? " " + r.article : ""}` : key;
+  }
+  function lawCard(a) {
+    const p = a.payload || {};
+    if (p.type === "prompt_change") {
+      return `<div class="card" style="border-color:var(--warn-weak)">
+        <div class="top"><div class="who" style="font-size:15px">상담원 지침 교정안</div><span class="badge pend">승인 대기</span></div>
+        <div class="summary">${esc(p.rationale || a.summary)}</div>
+        ${(p.changes || []).length ? `<ul class="chg">${p.changes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <details><summary>바뀌는 지침 문장 보기</summary>
+          ${p.before ? `<div class="muted">지금</div><pre class="blk">${esc(p.before)}</pre>` : `<div class="muted">지금: (법령 준수 구역 없음)</div>`}
+          <div class="muted">바뀐 뒤</div><pre class="blk">${esc(p.after)}</pre></details>
+        <div class="actions"><button class="b-ok" data-law="approve" data-id="${a.id}">승인하고 반영</button><button class="b-no" data-law="reject" data-id="${a.id}">반영 안 함</button></div>
+      </div>`;
+    }
+    if (p.type === "rule_change") {
+      return `<div class="card" style="border-color:var(--warn-weak)">
+        <div class="top"><div class="who" style="font-size:15px">법령 변경 감지</div><span class="badge pend">승인 대기</span></div>
+        <div class="summary">${esc(a.summary)}</div>
+        <ul class="chg">${(p.changes || []).map((x) => `<li>${esc(x.what_changed || x.rule?.key)}${x.source ? ` <a href="${esc(x.source)}" target="_blank" rel="noopener">출처</a>` : ""}</li>`).join("")}</ul>
+        <div class="actions"><button class="b-ok" data-law="approve" data-id="${a.id}">규칙표에 반영</button><button class="b-no" data-law="reject" data-id="${a.id}">반영 안 함</button></div>
+      </div>`;
+    }
+    return "";
+  }
+  async function onLawAction(ev) {
+    const b = ev.currentTarget; const act = b.dataset.law; const id = b.dataset.id;
+    const text = act === "approve" ? ["반영할까요?", "승인하면 다음 통화부터 바로 적용됩니다. 문제가 있으면 '직전 버전으로 되돌리기'로 되돌릴 수 있습니다."]
+      : act === "reject" ? ["반영하지 않을까요?", "이번 교정안은 버립니다. 법령 AI가 다음 점검 결과로 다시 제안합니다."]
+      : ["직전 지침으로 되돌릴까요?", "가장 최근에 반영한 교정을 취소하고 그 전 지침으로 돌아갑니다."];
+    openSheet(`<h3>${text[0]}</h3><p class="hint">${text[1]}</p>
+      <div class="actions"><button class="b-no" id="cancel">취소</button><button class="b-ok" id="go">${act === "reject" ? "반영 안 함" : "확인"}</button></div>`);
+    $("#cancel").onclick = closeSheet;
+    $("#go").onclick = async () => { $("#go").disabled = true; $("#go").textContent = "처리 중…"; await decide(act === "rollback" ? { action: "rollback" } : { action: act, approval_id: id }); };
   }
 
   // ---------- 주간 일정표
